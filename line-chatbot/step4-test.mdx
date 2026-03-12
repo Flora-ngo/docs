@@ -1,0 +1,143 @@
+---
+title: "Bước 4: Chạy thử trên máy"
+description: "Test bot trước khi deploy lên cloud"
+---
+
+# Bước 4: Chạy thử trên máy
+
+## 4.1 Cài ngrok để tạo URL tạm thời
+
+LINE cần một URL công khai (https) để gửi webhook về máy bạn. **ngrok** tạo URL tạm thời cho máy local.
+
+<Steps>
+  <Step title="Đăng ký ngrok">
+    Vào [ngrok.com](https://ngrok.com) → **Sign up** miễn phí
+  </Step>
+  <Step title="Tải và cài ngrok">
+    - Vào [dashboard.ngrok.com/get-started/setup](https://dashboard.ngrok.com/get-started/setup)
+    - Tải bản phù hợp với máy (Windows/Mac)
+    - **Windows**: giải nén file zip, lấy file `ngrok.exe`
+    - **Mac**: chạy `brew install ngrok` hoặc tải về và giải nén
+  </Step>
+  <Step title="Kết nối ngrok với tài khoản">
+    Copy lệnh từ trang setup (dạng `ngrok config add-authtoken xxx`) và chạy trong Terminal
+  </Step>
+</Steps>
+
+---
+
+## 4.2 Chạy bot
+
+Mở **2 cửa sổ Terminal** song song:
+
+**Terminal 1 — Chạy bot:**
+```bash
+cd Desktop/line-bot
+npm run dev
+```
+
+Bạn sẽ thấy:
+```
+✅ Bot đang chạy tại port 3000
+📡 Webhook URL: http://localhost:3000/webhook
+⏰ Daily summary lúc 18:00 (Asia/Ho_Chi_Minh)
+```
+
+**Terminal 2 — Chạy ngrok:**
+```bash
+ngrok http 3000
+```
+
+Bạn sẽ thấy:
+```
+Forwarding  https://abc123.ngrok-free.app -> http://localhost:3000
+```
+
+<Warning>
+Copy URL `https://abc123.ngrok-free.app` (phần `https://...ngrok-free.app`) — cần dùng ở bước tiếp theo. URL này thay đổi mỗi lần khởi động ngrok.
+</Warning>
+
+---
+
+## 4.3 Cấu hình Webhook trên LINE
+
+<Steps>
+  <Step title="Vào LINE Developers Console">
+    [developers.line.biz](https://developers.line.biz) → chọn Channel của bạn → tab **Messaging API**
+  </Step>
+  <Step title="Điền Webhook URL">
+    - Tìm mục **Webhook URL**
+    - Dán vào: `https://abc123.ngrok-free.app/webhook` (URL ngrok của bạn + `/webhook`)
+    - Nhấn **Update**
+  </Step>
+  <Step title="Verify webhook">
+    - Nhấn nút **Verify** → phải thấy **Success**
+    - Nếu thấy lỗi: kiểm tra Terminal 1 xem bot có đang chạy không
+  </Step>
+</Steps>
+
+---
+
+## 4.4 Test bot
+
+<Steps>
+  <Step title="Tìm LINE User ID của bạn">
+    - Mở LINE app → nhắn bất kỳ tin gì cho bot
+    - Xem Terminal 1, bạn sẽ thấy: `[DM] User Uxxxxxxx: tin nhắn`
+    - Copy đoạn `Uxxxxxxx` → điền vào `.env` → `OWNER_LINE_USER_ID=Uxxxxxxx`
+    - Restart bot: nhấn `Ctrl+C` → chạy lại `npm run dev`
+  </Step>
+  <Step title="Test lệnh /help">
+    Nhắn `/help` cho bot → phải nhận được menu trả lời
+  </Step>
+  <Step title="Thêm bot vào group">
+    - Mở group chat LINE muốn theo dõi
+    - Thêm thành viên → tìm bot bằng **Bot basic ID** (từ LINE Developers)
+    - Bot sẽ gửi tin chào mừng
+  </Step>
+  <Step title="Test tóm tắt">
+    - Chat thử vài tin trong group
+    - Nhắn `/summary` cho bot qua DM
+    - Phải nhận được bản tóm tắt
+  </Step>
+</Steps>
+
+---
+
+## 4.5 Xử lý lỗi thường gặp
+
+<AccordionGroup>
+  <Accordion title="Lỗi: Cannot find module 'dotenv'">
+    Chạy lại `npm install` trong thư mục `line-bot`
+  </Accordion>
+  <Accordion title="Lỗi: Invalid signature">
+    `LINE_CHANNEL_SECRET` trong `.env` bị sai. Copy lại từ LINE Developers → Basic settings
+  </Accordion>
+  <Accordion title="Verify webhook: Timeout">
+    - Đảm bảo bot đang chạy (Terminal 1 không có lỗi đỏ)
+    - Đảm bảo ngrok đang chạy (Terminal 2 đang hiện URL)
+    - Đảm bảo URL webhook đúng format: `https://xxx.ngrok-free.app/webhook`
+  </Accordion>
+  <Accordion title="Bot không reply">
+    Kiểm tra `.env` đã có đủ `LINE_CHANNEL_ACCESS_TOKEN` chưa. Đảm bảo không có dấu cách thừa.
+  </Accordion>
+  <Accordion title="Redis connection error">
+    Kiểm tra `REDIS_URL` và `REDIS_TOKEN` trong `.env`. Vào Upstash dashboard xem database còn active không.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Checklist Bước 4
+
+- [ ] Bot chạy được: `npm run dev` không có lỗi đỏ
+- [ ] ngrok tạo được URL https
+- [ ] LINE Webhook verify thành công
+- [ ] Tìm được `OWNER_LINE_USER_ID` và điền vào `.env`
+- [ ] Nhắn `/help` nhận được reply
+- [ ] Bot vào group được và chat ghi lại được
+- [ ] Lệnh `/summary` hoạt động
+
+<Check>
+Xong Bước 4! Tiếp theo: [Deploy lên cloud →](/line-chatbot/step5-deploy)
+</Check>

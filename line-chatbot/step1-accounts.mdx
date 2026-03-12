@@ -1,0 +1,116 @@
+---
+title: "Bước 1: Tạo tài khoản & LINE Bot"
+description: "Đăng ký LINE Developers và tạo Messaging API channel"
+---
+
+# Bước 1: Tạo tài khoản & LINE Bot
+
+## 1.1 Tạo tài khoản LINE Developers
+
+<Steps>
+  <Step title="Truy cập LINE Developers">
+    Vào [developers.line.biz](https://developers.line.biz) → nhấn **Log in** → đăng nhập bằng tài khoản LINE cá nhân của bạn
+  </Step>
+  <Step title="Tạo Provider">
+    - Nhấn **Create a new provider**
+    - Đặt tên (ví dụ: `My Personal Bot`)
+    - Nhấn **Create**
+  </Step>
+  <Step title="Tạo Channel">
+    - Nhấn **Create a new channel**
+    - Chọn **Messaging API**
+    - Điền thông tin:
+      - **Channel name**: `Trợ Lý Cá Nhân` (hoặc tên bạn thích)
+      - **Channel description**: `Bot tóm tắt group chat`
+      - **Category**: chọn bất kỳ
+    - Nhấn **Create**
+  </Step>
+</Steps>
+
+<Warning>
+Dùng đúng tài khoản LINE cá nhân mà bạn dùng hàng ngày để đăng nhập. Bot sẽ là một tài khoản riêng biệt.
+</Warning>
+
+---
+
+## 1.2 Lấy Channel Access Token & Channel Secret
+
+Sau khi tạo channel, bạn cần lấy 2 thứ này:
+
+<Steps>
+  <Step title="Lấy Channel Secret">
+    - Vào tab **Basic settings**
+    - Tìm mục **Channel secret**
+    - Nhấn **Copy** → lưu lại vào Notepad
+  </Step>
+  <Step title="Lấy Channel Access Token">
+    - Vào tab **Messaging API**
+    - Cuộn xuống tìm **Channel access token (long-lived)**
+    - Nhấn **Issue** → rồi **Copy** → lưu lại vào Notepad
+  </Step>
+</Steps>
+
+<Info>
+Bạn sẽ có 2 chuỗi ký tự dài. Lưu cẩn thận, cần dùng ở Bước 3.
+</Info>
+
+---
+
+## 1.3 Cấu hình LINE Channel
+
+Trong tab **Messaging API**, bật các setting sau:
+
+| Setting | Giá trị |
+|---------|---------|
+| **Use webhooks** | Enabled ✅ |
+| **Auto-reply messages** | Disabled ❌ |
+| **Greeting messages** | Disabled ❌ |
+| **Allow bot to join group chats** | Enabled ✅ |
+
+<Warning>
+Phần **Webhook URL** để trống trước, ta sẽ điền sau ở Bước 5.
+</Warning>
+
+---
+
+## 1.4 Thêm bot vào LINE app để test
+
+- Trong tab **Messaging API**, tìm **Bot basic ID** (dạng `@xxx...`)
+- Mở LINE app trên điện thoại → tìm kiếm ID đó
+- Kết bạn với bot → bây giờ bạn có thể nhắn tin với bot
+
+---
+
+## 1.5 Tạo tài khoản Anthropic (Claude API)
+
+<Steps>
+  <Step title="Đăng ký">
+    Vào [console.anthropic.com](https://console.anthropic.com) → **Sign up** bằng email
+  </Step>
+  <Step title="Lấy API Key">
+    - Vào **API Keys** → nhấn **Create Key**
+    - Đặt tên key (ví dụ: `line-bot`)
+    - **Copy** key → lưu vào Notepad
+
+    Key có dạng: `sk-ant-api03-...`
+  </Step>
+</Steps>
+
+<Warning>
+API key chỉ hiện 1 lần. Nếu quên lưu, phải tạo key mới.
+</Warning>
+
+---
+
+## Checklist Bước 1
+
+Trước khi sang Bước 2, đảm bảo bạn đã có:
+
+- [ ] `CHANNEL_SECRET` (từ LINE Developers → Basic settings)
+- [ ] `CHANNEL_ACCESS_TOKEN` (từ LINE Developers → Messaging API)
+- [ ] `ANTHROPIC_API_KEY` (từ console.anthropic.com)
+- [ ] Đã bật **Allow bot to join group chats**
+
+<Check>
+Xong Bước 1! Tiếp theo: [Cài đặt môi trường →](/line-chatbot/step2-setup)
+</Check>

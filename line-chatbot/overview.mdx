@@ -1,0 +1,87 @@
+---
+title: "LINE Chatbot Trợ Lý Cá Nhân"
+description: "Xây dựng bot LINE tự động theo dõi group chat và tóm tắt công việc của bạn mỗi ngày — không cần biết code"
+---
+
+# LINE Chatbot Trợ Lý Cá Nhân
+
+Bot này sẽ **nằm trong các group chat LINE** của bạn, theo dõi nội dung cả ngày, rồi tối gửi cho bạn một bản tóm tắt gọn gàng:
+
+- Việc nào **được giao cho bạn**
+- Deadline nào cần lưu ý
+- Quyết định quan trọng trong nhóm
+
+<img
+  src="/images/line-chatbot-demo.png"
+  alt="Demo LINE Chatbot"
+/>
+
+---
+
+## Bạn sẽ xây được gì
+
+<CardGroup cols={2}>
+  <Card title="Theo dõi Group Chat" icon="comments">
+    Bot nằm im trong group, ghi lại mọi tin nhắn liên quan đến bạn
+  </Card>
+  <Card title="Tóm tắt hàng ngày" icon="list-check">
+    6 giờ tối mỗi ngày, bot gửi digest về DM của bạn
+  </Card>
+  <Card title="Hỏi bất kỳ lúc nào" icon="message-bot">
+    Nhắn `/tasks` hoặc `/summary` để xem ngay
+  </Card>
+  <Card title="AI-powered" icon="brain">
+    Dùng Claude API để hiểu ngữ cảnh tiếng Việt
+  </Card>
+</CardGroup>
+
+---
+
+## Tổng quan kiến trúc
+
+```
+Group LINE → Bot nhận tin → Lưu vào Redis → Claude phân tích → Gửi digest về DM
+```
+
+---
+
+## Cần chuẩn bị gì
+
+| Thứ cần có | Miễn phí không? | Link đăng ký |
+|-----------|----------------|-------------|
+| Tài khoản LINE Developers | ✅ Miễn phí | [developers.line.biz](https://developers.line.biz) |
+| Tài khoản Anthropic (Claude API) | ✅ Free trial $5 | [console.anthropic.com](https://console.anthropic.com) |
+| Tài khoản Railway (hosting) | ✅ Free $5/tháng | [railway.app](https://railway.app) |
+| Tài khoản GitHub | ✅ Miễn phí | [github.com](https://github.com) |
+| Node.js cài trên máy | ✅ Miễn phí | [nodejs.org](https://nodejs.org) |
+
+**Tổng chi phí ban đầu: $0** (dùng free tier)
+
+---
+
+## Các bước thực hiện
+
+<Steps>
+  <Step title="Đăng ký tài khoản & tạo LINE Bot">
+    Tạo LINE Channel trên Developer Console — 15 phút
+  </Step>
+  <Step title="Cài đặt môi trường lập trình">
+    Cài Node.js, tải code về máy — 10 phút
+  </Step>
+  <Step title="Cấu hình API Keys">
+    Điền các key vào file `.env` — 5 phút
+  </Step>
+  <Step title="Chạy thử trên máy local">
+    Test bot trước khi deploy — 10 phút
+  </Step>
+  <Step title="Deploy lên Railway">
+    Đưa bot lên cloud để chạy 24/7 — 15 phút
+  </Step>
+  <Step title="Mời bot vào group và dùng thôi">
+    Thêm bot vào group LINE — 5 phút
+  </Step>
+</Steps>
+
+<Info>
+Tổng thời gian: khoảng **1 giờ** nếu làm lần đầu
+</Info>

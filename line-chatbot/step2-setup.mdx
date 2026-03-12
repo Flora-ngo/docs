@@ -1,0 +1,140 @@
+---
+title: "Bước 2: Cài đặt môi trường"
+description: "Cài Node.js và tải code bot về máy"
+---
+
+# Bước 2: Cài đặt môi trường
+
+## 2.1 Cài Node.js
+
+<Steps>
+  <Step title="Tải Node.js">
+    Vào [nodejs.org](https://nodejs.org) → tải bản **LTS** (nút xanh bên trái)
+  </Step>
+  <Step title="Cài đặt">
+    Mở file vừa tải, nhấn **Next** liên tục → **Install** → **Finish**
+  </Step>
+  <Step title="Kiểm tra">
+    Mở **Terminal** (Mac) hoặc **Command Prompt** (Windows):
+
+    ```bash
+    node --version
+    # Phải thấy: v20.x.x hoặc cao hơn
+
+    npm --version
+    # Phải thấy: 10.x.x hoặc cao hơn
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+**Mở Terminal/Command Prompt như thế nào?**
+- **Windows**: nhấn `Win + R` → gõ `cmd` → Enter
+- **Mac**: nhấn `Cmd + Space` → gõ `Terminal` → Enter
+</Tip>
+
+---
+
+## 2.2 Cài Git
+
+<Steps>
+  <Step title="Tải Git">
+    - **Windows**: vào [git-scm.com](https://git-scm.com) → Download
+    - **Mac**: Git thường đã có sẵn. Chạy `git --version` để kiểm tra
+  </Step>
+  <Step title="Cài đặt (Windows)">
+    Nhấn **Next** liên tục, giữ mọi setting mặc định → **Install**
+  </Step>
+</Steps>
+
+---
+
+## 2.3 Tải code bot về máy
+
+Mở Terminal/Command Prompt, chạy lần lượt:
+
+```bash
+# 1. Chọn thư mục muốn lưu project (ví dụ Desktop)
+cd Desktop
+
+# 2. Tạo thư mục project
+mkdir line-bot
+cd line-bot
+
+# 3. Khởi tạo project Node.js
+npm init -y
+```
+
+Bây giờ tạo cấu trúc thư mục:
+
+```bash
+# Windows
+mkdir src
+
+# Mac/Linux
+mkdir -p src
+```
+
+---
+
+## 2.4 Cài các thư viện cần thiết
+
+Chạy lệnh này trong Terminal (đang ở thư mục `line-bot`):
+
+```bash
+npm install @line/bot-sdk @anthropic-ai/sdk express dotenv node-cron ioredis
+npm install --save-dev typescript @types/node @types/express ts-node nodemon
+```
+
+<Info>
+Sẽ mất 1-2 phút để tải. Đây là các thư viện:
+- `@line/bot-sdk` — SDK chính thức của LINE
+- `@anthropic-ai/sdk` — SDK của Claude AI
+- `express` — web server
+- `dotenv` — đọc file cấu hình
+- `node-cron` — chạy tác vụ theo lịch
+- `ioredis` — kết nối Redis (lưu messages)
+</Info>
+
+---
+
+## 2.5 Cài Redis
+
+Redis dùng để lưu tạm messages trong ngày.
+
+**Cách đơn giản nhất — dùng Upstash Redis (miễn phí):**
+
+<Steps>
+  <Step title="Đăng ký Upstash">
+    Vào [upstash.com](https://upstash.com) → **Sign up** miễn phí
+  </Step>
+  <Step title="Tạo database">
+    - Nhấn **Create database**
+    - **Name**: `line-bot-db`
+    - **Region**: chọn `ap-southeast-1` (Singapore, gần Việt Nam)
+    - **Type**: Free
+    - Nhấn **Create**
+  </Step>
+  <Step title="Lấy connection string">
+    - Vào database vừa tạo → tab **Details**
+    - Copy **UPSTASH_REDIS_REST_URL** và **UPSTASH_REDIS_REST_TOKEN**
+    - Lưu vào Notepad
+  </Step>
+</Steps>
+
+<Warning>
+Upstash free tier cho 10,000 commands/ngày — đủ dùng cho group nhỏ. Nếu group chat nhiều (>500 tin/ngày), cân nhắc upgrade.
+</Warning>
+
+---
+
+## Checklist Bước 2
+
+- [ ] Node.js đã cài, `node --version` hiện đúng
+- [ ] Thư mục `line-bot` đã tạo xong
+- [ ] `npm install` đã chạy thành công (thấy thư mục `node_modules`)
+- [ ] Có `UPSTASH_REDIS_REST_URL` và `UPSTASH_REDIS_REST_TOKEN`
+
+<Check>
+Xong Bước 2! Tiếp theo: [Cấu hình & viết code →](/line-chatbot/step3-code)
+</Check>

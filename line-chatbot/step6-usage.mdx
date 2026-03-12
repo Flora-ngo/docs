@@ -1,0 +1,147 @@
+---
+title: "Bước 6: Dùng bot hàng ngày"
+description: "Hướng dẫn dùng bot và các lệnh có sẵn"
+---
+
+# Bước 6: Dùng bot hàng ngày
+
+## Thêm bot vào group chat
+
+<Steps>
+  <Step title="Lấy QR Code của bot">
+    LINE Developers → Channel → Messaging API → tìm mục **QR code** hoặc **Bot basic ID**
+  </Step>
+  <Step title="Thêm vào group">
+    - Mở group LINE muốn theo dõi
+    - Nhấn biểu tượng **Thêm thành viên**
+    - Tìm kiếm bằng Bot basic ID (dạng `@abc1234`)
+    - Xác nhận thêm vào
+  </Step>
+  <Step title="Bot sẽ tự giới thiệu">
+    Bot gửi tin: *"Xin chào! Tôi là trợ lý cá nhân của [Tên bạn]..."*
+  </Step>
+</Steps>
+
+<Info>
+Bot có thể ở trong nhiều group cùng lúc. Tối nó sẽ tổng hợp từng group riêng biệt.
+</Info>
+
+---
+
+## Các lệnh DM với bot
+
+Nhắn tin riêng (DM) với bot để dùng các lệnh:
+
+| Lệnh | Kết quả |
+|------|---------|
+| `/summary` | Tóm tắt tất cả group hôm nay |
+| `tóm tắt` | Tương tự `/summary` |
+| `/tasks` | Danh sách công việc của bạn hôm nay |
+| `/help` | Hiện menu trợ giúp |
+
+---
+
+## Mẫu Daily Digest trông như thế nào
+
+```
+📋 TÓM TẮT NGÀY 15/01/2024
+Nhóm: C-12345678
+─────────────────
+
+✅ VIỆC CẦN LÀM:
+1. 🔴 Gửi báo cáo Q4 cho sếp
+   → Từ: Minh
+   ⏰ Deadline: Ngày mai 5PM
+2. 🟡 Review bản proposal mới
+   → Từ: Hoa
+3. 🟢 Xem lại meeting notes tuần trước
+   → Từ: Nam
+
+👀 CẦN THEO DÕI:
+1. Dự án Alpha đang bị chậm tiến độ
+   → Team chưa confirm deadline mới
+2. Client XYZ hỏi về update
+   → Chưa ai trả lời
+
+🎯 QUYẾT ĐỊNH ĐÃ ĐƯA RA:
+1. Meeting tuần sau dời sang thứ 4
+2. Budget Q1 được approve 50M
+
+─────────────────
+💬 Hôm nay nhóm thảo luận nhiều về dự án Alpha bị delay và cần cập nhật cho client. Bạn được giao 3 việc cụ thể.
+```
+
+---
+
+## Tips dùng hiệu quả
+
+<CardGroup cols={2}>
+  <Card title="Mention trực tiếp" icon="at">
+    Trong group, khi ai đó @tên bạn hoặc nhắc tên bạn, bot tự động đánh dấu là high priority
+  </Card>
+  <Card title="Từ khóa deadline" icon="clock">
+    Tin nhắn có từ "deadline", "gấp", "urgent", "hôm nay", "ngay" sẽ được đánh priority cao hơn
+  </Card>
+  <Card title="Hỏi bất kỳ lúc nào" icon="comment">
+    Không cần đợi 6PM — nhắn `/summary` bất cứ lúc nào để cập nhật ngay
+  </Card>
+  <Card title="Nhiều group" icon="layer-group">
+    Thêm bot vào bao nhiêu group cũng được — tối nó tổng hợp từng group và gửi lần lượt
+  </Card>
+</CardGroup>
+
+---
+
+## Tùy chỉnh giờ nhận digest
+
+Muốn nhận digest lúc khác (không phải 6PM), vào Railway → Variables → đổi `SUMMARY_HOUR`:
+
+| Giá trị | Giờ nhận |
+|---------|---------|
+| `18` | 6:00 PM (mặc định) |
+| `21` | 9:00 PM |
+| `8` | 8:00 AM hôm sau |
+| `12` | 12:00 PM (trưa) |
+
+Sau khi đổi, Railway tự động restart bot.
+
+---
+
+## Nâng cấp tiếp theo (tùy chọn)
+
+Khi đã dùng quen, bạn có thể nâng cấp thêm:
+
+<AccordionGroup>
+  <Accordion title="Gửi alert realtime khi bị mention">
+    Thêm logic: nếu message có tên bạn hoặc @mention → push thông báo ngay lập tức, không đợi đến tối.
+  </Accordion>
+  <Accordion title="Kết nối Google Calendar">
+    Khi Claude phát hiện deadline, tự tạo event trong Google Calendar của bạn.
+  </Accordion>
+  <Accordion title="Lưu lịch sử lâu dài">
+    Thêm PostgreSQL để lưu summaries theo tuần/tháng, sau đó hỏi "tháng này tôi làm gì?".
+  </Accordion>
+  <Accordion title="Web dashboard">
+    Tạo trang web nhỏ để xem lại lịch sử summaries thay vì chỉ qua LINE.
+  </Accordion>
+  <Accordion title="Tích hợp Notion/Trello">
+    Tự động tạo task trong Notion hoặc Trello khi Claude phát hiện việc được giao cho bạn.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Xin chúc mừng!
+
+Bạn đã xây xong một con bot AI trợ lý cá nhân hoàn chỉnh.
+
+**Tóm lại những gì bot làm:**
+- Nằm trong group chat 24/7
+- Theo dõi và ghi lại mọi tin nhắn
+- Dùng Claude AI để hiểu ngữ cảnh tiếng Việt
+- Tối tự động gửi digest tóm tắt
+- Trả lời lệnh on-demand bất kỳ lúc nào
+
+<Info>
+Nếu gặp lỗi hoặc cần hỗ trợ, xem phần [Xử lý lỗi](/line-chatbot/troubleshooting) hoặc kiểm tra Railway logs.
+</Info>

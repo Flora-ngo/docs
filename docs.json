@@ -44,6 +44,19 @@
               "ai-tools/claude-code",
               "ai-tools/windsurf"
             ]
+          },
+          {
+            "group": "LINE Chatbot Trợ Lý",
+            "pages": [
+              "line-chatbot/overview",
+              "line-chatbot/step1-accounts",
+              "line-chatbot/step2-setup",
+              "line-chatbot/step3-code",
+              "line-chatbot/step4-test",
+              "line-chatbot/step5-deploy",
+              "line-chatbot/step6-usage",
+              "line-chatbot/troubleshooting"
+            ]
           }
         ]
       },

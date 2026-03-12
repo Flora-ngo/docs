@@ -1,0 +1,166 @@
+---
+title: "Bước 5: Deploy lên Railway"
+description: "Đưa bot lên cloud để chạy 24/7 — không cần mở máy tính"
+---
+
+# Bước 5: Deploy lên Railway
+
+Railway là nền tảng hosting đơn giản nhất cho người mới — kéo thả code lên là chạy.
+
+---
+
+## 5.1 Chuẩn bị code lên GitHub
+
+<Steps>
+  <Step title="Tạo file .gitignore">
+    Tạo file `.gitignore` trong thư mục `line-bot` để không upload các file nhạy cảm:
+
+    ```
+    node_modules/
+    dist/
+    .env
+    *.log
+    ```
+  </Step>
+  <Step title="Tạo tài khoản GitHub">
+    Vào [github.com](https://github.com) → **Sign up** (nếu chưa có)
+  </Step>
+  <Step title="Tạo repository mới">
+    - Nhấn nút **+** → **New repository**
+    - **Repository name**: `line-personal-bot`
+    - Chọn **Private** (để giữ code riêng tư)
+    - Nhấn **Create repository**
+  </Step>
+  <Step title="Upload code lên GitHub">
+    Trong Terminal (đang ở thư mục `line-bot`):
+
+    ```bash
+    git init
+    git add .
+    git commit -m "Initial bot code"
+    git branch -M main
+    git remote add origin https://github.com/TEN_GITHUB_CUA_BAN/line-personal-bot.git
+    git push -u origin main
+    ```
+
+    Thay `TEN_GITHUB_CUA_BAN` bằng username GitHub của bạn.
+  </Step>
+</Steps>
+
+<Warning>
+File `.env` KHÔNG được upload lên GitHub vì chứa API keys. `.gitignore` đã lo việc này.
+</Warning>
+
+---
+
+## 5.2 Deploy lên Railway
+
+<Steps>
+  <Step title="Đăng ký Railway">
+    Vào [railway.app](https://railway.app) → **Start a new project** → đăng nhập bằng GitHub
+  </Step>
+  <Step title="Tạo project mới">
+    - Nhấn **New Project**
+    - Chọn **Deploy from GitHub repo**
+    - Chọn repository `line-personal-bot`
+    - Railway sẽ tự detect Node.js và bắt đầu build
+  </Step>
+  <Step title="Thêm biến môi trường">
+    Đây là bước quan trọng nhất — thay thế file `.env` trên cloud:
+
+    - Trong Railway project, click vào service vừa tạo
+    - Vào tab **Variables**
+    - Nhấn **New Variable** và thêm lần lượt:
+
+    | Key | Value |
+    |-----|-------|
+    | `LINE_CHANNEL_SECRET` | (dán từ Notepad) |
+    | `LINE_CHANNEL_ACCESS_TOKEN` | (dán từ Notepad) |
+    | `ANTHROPIC_API_KEY` | (dán từ Notepad) |
+    | `REDIS_URL` | (Upstash REST URL) |
+    | `REDIS_TOKEN` | (Upstash REST Token) |
+    | `OWNER_LINE_USER_ID` | (User ID từ Bước 4) |
+    | `OWNER_NAME` | Tên của bạn |
+    | `SUMMARY_HOUR` | `18` |
+    | `PORT` | `3000` |
+  </Step>
+  <Step title="Thêm start command">
+    - Vào tab **Settings**
+    - Tìm **Start Command**
+    - Điền: `npm run build && npm start`
+  </Step>
+  <Step title="Lấy URL public">
+    - Vào tab **Settings** → **Networking** → **Generate Domain**
+    - Railway sẽ tạo URL dạng: `https://line-personal-bot-xxx.up.railway.app`
+    - Copy URL này
+  </Step>
+</Steps>
+
+---
+
+## 5.3 Cập nhật Webhook URL trên LINE
+
+<Steps>
+  <Step title="Vào LINE Developers">
+    [developers.line.biz](https://developers.line.biz) → Channel → tab **Messaging API**
+  </Step>
+  <Step title="Cập nhật Webhook URL">
+    - Xóa URL ngrok cũ
+    - Điền URL Railway mới: `https://line-personal-bot-xxx.up.railway.app/webhook`
+    - Nhấn **Update**
+    - Nhấn **Verify** → phải thấy **Success**
+  </Step>
+</Steps>
+
+---
+
+## 5.4 Kiểm tra deploy thành công
+
+<Steps>
+  <Step title="Xem logs">
+    Trong Railway → tab **Logs** — phải thấy:
+    ```
+    ✅ Bot đang chạy tại port 3000
+    ```
+  </Step>
+  <Step title="Test health check">
+    Mở trình duyệt, vào: `https://line-personal-bot-xxx.up.railway.app/health`
+
+    Phải thấy: `{"status":"ok","time":"2024-..."}`
+  </Step>
+  <Step title="Test qua LINE">
+    - Nhắn `/help` cho bot qua LINE DM
+    - Phải nhận được reply
+  </Step>
+</Steps>
+
+---
+
+## 5.5 Cập nhật code sau này
+
+Khi cần sửa code, chỉ cần:
+
+```bash
+# Sửa code → rồi chạy:
+git add .
+git commit -m "Mô tả thay đổi"
+git push
+```
+
+Railway tự động deploy lại sau khi bạn push.
+
+---
+
+## Checklist Bước 5
+
+- [ ] Code đã lên GitHub (repo Private)
+- [ ] Railway đã deploy thành công
+- [ ] Tất cả biến môi trường đã điền đủ trên Railway
+- [ ] Webhook URL đã cập nhật sang URL Railway
+- [ ] Verify webhook thành công
+- [ ] Health check URL trả về `{"status":"ok"}`
+- [ ] Test `/help` qua LINE DM hoạt động
+
+<Check>
+Xong Bước 5! Tiếp theo: [Dùng bot như thế nào →](/line-chatbot/step6-usage)
+</Check>
