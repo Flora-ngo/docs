@@ -1,0 +1,144 @@
+---
+title: "Xử lý lỗi thường gặp"
+description: "Danh sách lỗi phổ biến và cách fix nhanh"
+---
+
+# Xử lý lỗi thường gặp
+
+## Lỗi khi chạy local
+
+<AccordionGroup>
+  <Accordion title="Error: Cannot find module 'xxx'">
+    **Nguyên nhân:** Chưa cài thư viện
+
+    **Fix:**
+    ```bash
+    npm install
+    ```
+  </Accordion>
+
+  <Accordion title="Error: .env file not found / undefined">
+    **Nguyên nhân:** File `.env` đặt sai chỗ hoặc tên sai
+
+    **Fix:**
+    - Đảm bảo file tên đúng là `.env` (không phải `.env.txt` hay `env`)
+    - File phải nằm trong thư mục `line-bot/` (cùng cấp với `package.json`)
+    - Không có dấu cách trong tên file
+  </Accordion>
+
+  <Accordion title="SyntaxError: Unexpected token">
+    **Nguyên nhân:** Copy code bị thiếu/thừa ký tự
+
+    **Fix:** Copy lại code từ đầu cho file bị lỗi. Đảm bảo không có ký tự lạ.
+  </Accordion>
+
+  <Accordion title="Error: EADDRINUSE: address already in use :::3000">
+    **Nguyên nhân:** Port 3000 đang bị dùng bởi process khác
+
+    **Fix:**
+    ```bash
+    # Windows
+    netstat -ano | findstr :3000
+    taskkill /PID [số PID] /F
+
+    # Mac
+    lsof -ti:3000 | xargs kill
+    ```
+    Hoặc đổi `PORT=3001` trong file `.env`
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Lỗi LINE Webhook
+
+<AccordionGroup>
+  <Accordion title="Verify webhook: Failed (400/403/404)">
+    Kiểm tra theo thứ tự:
+    1. Bot đang chạy không? (Terminal 1 không có lỗi đỏ)
+    2. ngrok đang chạy không? (Terminal 2 đang hiện URL)
+    3. URL có đúng format không? `https://xxx.ngrok-free.app/webhook` (có `/webhook` ở cuối)
+    4. Có dùng `https` không? (không phải `http`)
+  </Accordion>
+
+  <Accordion title="Bot không reply khi nhắn tin">
+    1. Kiểm tra `LINE_CHANNEL_ACCESS_TOKEN` trong `.env` có đúng không
+    2. Kiểm tra Terminal logs xem có lỗi không
+    3. Đảm bảo **Use webhooks** đã bật trong LINE Developers
+    4. Đảm bảo **Auto-reply** đã tắt
+  </Accordion>
+
+  <Accordion title="Invalid signature error">
+    `LINE_CHANNEL_SECRET` bị sai. Copy lại chính xác từ LINE Developers → Basic settings → Channel secret
+  </Accordion>
+
+  <Accordion title="Bot reply nhưng không lưu messages">
+    Kiểm tra Redis:
+    1. `REDIS_URL` và `REDIS_TOKEN` trong `.env` có đúng không
+    2. Vào Upstash dashboard xem database còn active không
+    3. Xem Terminal logs có lỗi Redis không
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Lỗi Railway Deploy
+
+<AccordionGroup>
+  <Accordion title="Build failed: TypeScript errors">
+    Xem log Railway để biết file nào lỗi, sau đó:
+    - Đảm bảo `tsconfig.json` đã tạo đúng
+    - Đảm bảo `package.json` có `"build": "tsc"`
+  </Accordion>
+
+  <Accordion title="Application crashed / Exit code 1">
+    Xem Railway logs — thường là thiếu biến môi trường.
+    Kiểm tra tất cả Variables đã điền đủ chưa (đặc biệt `LINE_CHANNEL_ACCESS_TOKEN` và `ANTHROPIC_API_KEY`)
+  </Accordion>
+
+  <Accordion title="Webhook verify thành công nhưng bot không hoạt động">
+    - Đảm bảo đã cập nhật Webhook URL sang URL Railway (không phải URL ngrok cũ)
+    - Restart service trong Railway: Settings → Restart
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Lỗi Claude AI
+
+<AccordionGroup>
+  <Accordion title="Error: 401 Unauthorized (Anthropic)">
+    `ANTHROPIC_API_KEY` sai. Vào [console.anthropic.com](https://console.anthropic.com) → API Keys → tạo key mới.
+  </Accordion>
+
+  <Accordion title="Error: 429 Rate limit">
+    Bạn đang gửi quá nhiều request. Free tier có giới hạn.
+    Fix tạm thời: đợi vài phút rồi thử lại.
+    Fix lâu dài: thêm credit vào Anthropic account.
+  </Accordion>
+
+  <Accordion title="Summary trả về {} hoặc JSON parse error">
+    Claude đôi khi trả về text có markdown (` ```json ... ``` `).
+    Thêm đoạn xử lý này vào `summarizer.ts` trong phần try/catch:
+
+    ```typescript
+    // Xử lý nếu Claude wrap JSON trong markdown
+    const cleaned = text.replace(/```json\n?|\n?```/g, '').trim();
+    return JSON.parse(cleaned);
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Cần hỗ trợ thêm?
+
+Nếu lỗi không có trong danh sách trên:
+
+1. **Copy toàn bộ error message** từ Terminal hoặc Railway logs
+2. **Hỏi ChatGPT hoặc Claude**: dán error vào và hỏi "Fix lỗi này trong TypeScript Express app"
+3. **Stack Overflow**: tìm kiếm error message bằng tiếng Anh
+
+<Tip>
+Hầu hết lỗi khi mới bắt đầu đều do **thiếu/sai API keys** hoặc **copy code bị sót một dòng**. Kiểm tra kỹ 2 thứ này trước.
+</Tip>

@@ -1,0 +1,557 @@
+---
+title: "Bước 3: Viết code bot"
+description: "Copy-paste toàn bộ code — không cần hiểu, chỉ cần làm đúng"
+---
+
+# Bước 3: Viết code bot
+
+<Tip>
+**Nếu bạn đã clone từ GitHub ở Bước 2**, toàn bộ code trong thư mục `bot/` đã có sẵn — bạn chỉ cần tạo file `.env` (mục 3.1) rồi nhảy thẳng sang [Bước 4](/line-chatbot/step4-test).
+</Tip>
+
+<Info>
+Nếu tạo thủ công: bạn không cần hiểu code. Chỉ cần **copy-paste đúng vào đúng file** là bot sẽ chạy.
+</Info>
+
+---
+
+## 3.1 Tạo file cấu hình `.env`
+
+Trong thư mục `line-bot`, tạo file tên `.env` (không có phần mở rộng):
+
+**Windows:** Mở Notepad → File → Save As → chọn thư mục `line-bot` → đặt tên `.env` → Save as type: All Files
+
+**Mac:** Chạy lệnh `touch .env` trong Terminal
+
+Nội dung file `.env`:
+
+```bash
+# LINE Bot
+LINE_CHANNEL_SECRET=dán_channel_secret_của_bạn_vào_đây
+LINE_CHANNEL_ACCESS_TOKEN=dán_channel_access_token_của_bạn_vào_đây
+
+# Claude AI
+ANTHROPIC_API_KEY=dán_anthropic_api_key_của_bạn_vào_đây
+
+# Redis (Upstash)
+REDIS_URL=dán_upstash_redis_rest_url_vào_đây
+REDIS_TOKEN=dán_upstash_redis_rest_token_vào_đây
+
+# Cấu hình cá nhân
+OWNER_LINE_USER_ID=dán_line_user_id_của_bạn_vào_đây
+OWNER_NAME=Tên_của_bạn
+SUMMARY_HOUR=18
+PORT=3000
+```
+
+<Warning>
+**Tìm LINE User ID của bạn ở đâu?**
+
+Cách đơn giản: Sau khi deploy xong (Bước 5), nhắn bất kỳ tin nào vào bot. Bot sẽ log User ID của bạn ra console. Hoặc xem hướng dẫn [tại đây](https://developers.line.biz/en/docs/messaging-api/getting-user-ids/).
+</Warning>
+
+---
+
+## 3.2 Tạo file `tsconfig.json`
+
+Tạo file `tsconfig.json` trong thư mục `line-bot`:
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "lib": ["ES2020"],
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "strict": false,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules"]
+}
+```
+
+---
+
+## 3.3 Cập nhật `package.json`
+
+Mở file `package.json` đã có sẵn, thay toàn bộ nội dung bằng:
+
+```json
+{
+  "name": "line-personal-assistant",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "nodemon --exec ts-node src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.36.0",
+    "@line/bot-sdk": "^9.4.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "ioredis": "^5.4.1",
+    "node-cron": "^3.0.3"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.12.7",
+    "@types/node-cron": "^3.0.11",
+    "nodemon": "^3.1.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.4.5"
+  }
+}
+```
+
+---
+
+## 3.4 Tạo file lưu messages: `src/storage.ts`
+
+Tạo file `src/storage.ts`:
+
+```typescript
+import Redis from 'ioredis';
+import * as dotenv from 'dotenv';
+dotenv.config();
+
+// Kết nối Redis
+const redis = new Redis({
+  host: new URL(process.env.REDIS_URL!).hostname,
+  port: 6380,
+  password: process.env.REDIS_TOKEN,
+  tls: {},
+});
+
+export interface Message {
+  groupId: string;
+  userId: string;
+  userName: string;
+  text: string;
+  timestamp: number;
+}
+
+// Lấy key Redis theo ngày
+function getDayKey(groupId: string): string {
+  const today = new Date().toISOString().split('T')[0]; // "2024-01-15"
+  return `messages:${groupId}:${today}`;
+}
+
+// Lưu 1 tin nhắn
+export async function saveMessage(msg: Message): Promise<void> {
+  const key = getDayKey(msg.groupId);
+  await redis.rpush(key, JSON.stringify(msg));
+  await redis.expire(key, 60 * 60 * 48); // Giữ 48 giờ
+}
+
+// Lấy tất cả tin nhắn hôm nay của 1 group
+export async function getTodayMessages(groupId: string): Promise<Message[]> {
+  const key = getDayKey(groupId);
+  const raw = await redis.lrange(key, 0, -1);
+  return raw.map(r => JSON.parse(r));
+}
+
+// Lấy tất cả group IDs đang có messages hôm nay
+export async function getTodayGroupIds(): Promise<string[]> {
+  const today = new Date().toISOString().split('T')[0];
+  const keys = await redis.keys(`messages:*:${today}`);
+  return keys.map(k => k.split(':')[1]);
+}
+
+export default redis;
+```
+
+---
+
+## 3.5 Tạo file AI: `src/summarizer.ts`
+
+Tạo file `src/summarizer.ts`:
+
+```typescript
+import Anthropic from '@anthropic-ai/sdk';
+import { Message } from './storage';
+import * as dotenv from 'dotenv';
+dotenv.config();
+
+const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+
+export interface Summary {
+  tasks_for_me: Array<{
+    task: string;
+    from: string;
+    deadline: string;
+    priority: 'high' | 'medium' | 'low';
+  }>;
+  need_to_follow: Array<{
+    item: string;
+    reason: string;
+  }>;
+  decisions_made: string[];
+  summary: string;
+}
+
+export async function summarizeMessages(
+  messages: Message[],
+  ownerName: string
+): Promise<Summary> {
+  if (messages.length === 0) {
+    return {
+      tasks_for_me: [],
+      need_to_follow: [],
+      decisions_made: [],
+      summary: 'Hôm nay không có tin nhắn nào trong nhóm.',
+    };
+  }
+
+  // Gộp messages thành transcript
+  const transcript = messages
+    .map(m => {
+      const time = new Date(m.timestamp).toLocaleTimeString('vi-VN', {
+        hour: '2-digit', minute: '2-digit'
+      });
+      return `[${time}] ${m.userName}: ${m.text}`;
+    })
+    .join('\n');
+
+  const prompt = `Bạn là trợ lý cá nhân của ${ownerName}.
+Hãy phân tích đoạn chat nhóm sau và trả về JSON hợp lệ (không có markdown, chỉ JSON thuần):
+
+<chat>
+${transcript}
+</chat>
+
+Trả về JSON theo format:
+{
+  "tasks_for_me": [
+    { "task": "mô tả việc cần làm", "from": "tên người giao", "deadline": "deadline nếu có, nếu không có ghi 'Không rõ'", "priority": "high/medium/low" }
+  ],
+  "need_to_follow": [
+    { "item": "điều cần theo dõi", "reason": "tại sao cần theo dõi" }
+  ],
+  "decisions_made": ["quyết định 1", "quyết định 2"],
+  "summary": "tóm tắt ngắn gọn 2-3 câu về ngày hôm nay"
+}
+
+Lưu ý:
+- Chỉ liệt kê tasks/items thực sự liên quan đến ${ownerName} hoặc được mention tới họ
+- "priority: high" khi có deadline gấp hoặc từ khóa: gấp, urgent, ngay, hôm nay
+- Viết tiếng Việt tự nhiên`;
+
+  const response = await client.messages.create({
+    model: 'claude-sonnet-4-6',
+    max_tokens: 2048,
+    messages: [{ role: 'user', content: prompt }],
+  });
+
+  const text = response.content[0].type === 'text' ? response.content[0].text : '{}';
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    // Nếu parse lỗi, trả về summary đơn giản
+    return {
+      tasks_for_me: [],
+      need_to_follow: [],
+      decisions_made: [],
+      summary: text.substring(0, 500),
+    };
+  }
+}
+```
+
+---
+
+## 3.6 Tạo file gửi tin nhắn: `src/messenger.ts`
+
+Tạo file `src/messenger.ts`:
+
+```typescript
+import { Client } from '@line/bot-sdk';
+import { Summary } from './summarizer';
+import * as dotenv from 'dotenv';
+dotenv.config();
+
+export const lineClient = new Client({
+  channelAccessToken: process.env.LINE_CHANNEL_ACCESS_TOKEN!,
+  channelSecret: process.env.LINE_CHANNEL_SECRET!,
+});
+
+// Format summary thành tin nhắn đẹp
+export function formatSummary(summary: Summary, groupName: string, date: string): string {
+  const lines: string[] = [];
+
+  lines.push(`📋 *TÓM TẮT NGÀY ${date}*`);
+  lines.push(`Nhóm: ${groupName}`);
+  lines.push('─────────────────');
+
+  // Tasks
+  if (summary.tasks_for_me.length > 0) {
+    lines.push('\n✅ *VIỆC CẦN LÀM:*');
+    summary.tasks_for_me.forEach((t, i) => {
+      const priority = t.priority === 'high' ? '🔴' : t.priority === 'medium' ? '🟡' : '🟢';
+      lines.push(`${i + 1}. ${priority} ${t.task}`);
+      if (t.from) lines.push(`   → Từ: ${t.from}`);
+      if (t.deadline && t.deadline !== 'Không rõ') lines.push(`   ⏰ Deadline: ${t.deadline}`);
+    });
+  } else {
+    lines.push('\n✅ Không có việc mới được giao hôm nay');
+  }
+
+  // Follow ups
+  if (summary.need_to_follow.length > 0) {
+    lines.push('\n👀 *CẦN THEO DÕI:*');
+    summary.need_to_follow.forEach((f, i) => {
+      lines.push(`${i + 1}. ${f.item}`);
+      lines.push(`   → ${f.reason}`);
+    });
+  }
+
+  // Decisions
+  if (summary.decisions_made.length > 0) {
+    lines.push('\n🎯 *QUYẾT ĐỊNH ĐÃ ĐƯA RA:*');
+    summary.decisions_made.forEach((d, i) => {
+      lines.push(`${i + 1}. ${d}`);
+    });
+  }
+
+  lines.push('\n─────────────────');
+  lines.push(`💬 ${summary.summary}`);
+
+  return lines.join('\n');
+}
+
+// Gửi digest về DM của owner
+export async function sendDailyDigest(
+  ownerUserId: string,
+  summary: Summary,
+  groupName: string
+): Promise<void> {
+  const today = new Date().toLocaleDateString('vi-VN');
+  const message = formatSummary(summary, groupName, today);
+
+  await lineClient.pushMessage(ownerUserId, {
+    type: 'text',
+    text: message,
+  });
+}
+```
+
+---
+
+## 3.7 Tạo file chính: `src/index.ts`
+
+Đây là file quan trọng nhất — server chính của bot:
+
+```typescript
+import * as dotenv from 'dotenv';
+dotenv.config();
+
+import express from 'express';
+import { middleware, WebhookEvent } from '@line/bot-sdk';
+import cron from 'node-cron';
+import { saveMessage, getTodayMessages, getTodayGroupIds } from './storage';
+import { summarizeMessages } from './summarizer';
+import { lineClient, sendDailyDigest } from './messenger';
+
+const app = express();
+
+const lineConfig = {
+  channelAccessToken: process.env.LINE_CHANNEL_ACCESS_TOKEN!,
+  channelSecret: process.env.LINE_CHANNEL_SECRET!,
+};
+
+// Map lưu tên group (tạm thời)
+const groupNames: Record<string, string> = {};
+
+// ────────────────────────────────────────
+// WEBHOOK: Nhận tin nhắn từ LINE
+// ────────────────────────────────────────
+app.post('/webhook', middleware(lineConfig), async (req, res) => {
+  res.sendStatus(200); // Phải reply 200 ngay
+
+  const events: WebhookEvent[] = req.body.events;
+
+  for (const event of events) {
+    try {
+      // Chỉ xử lý tin nhắn văn bản trong group
+      if (
+        event.type === 'message' &&
+        event.message.type === 'text' &&
+        event.source.type === 'group'
+      ) {
+        const groupId = event.source.groupId;
+        const userId = event.source.userId!;
+        const text = event.message.text;
+
+        // Log userId của owner (để điền vào .env)
+        console.log(`[Message] User ${userId} in group ${groupId}: ${text.substring(0, 50)}`);
+
+        // Lấy tên người gửi
+        let userName = 'Unknown';
+        try {
+          const profile = await lineClient.getGroupMemberProfile(groupId, userId);
+          userName = profile.displayName;
+        } catch {
+          userName = `User_${userId.substring(0, 6)}`;
+        }
+
+        // Lưu message vào Redis
+        await saveMessage({
+          groupId,
+          userId,
+          userName,
+          text,
+          timestamp: event.timestamp,
+        });
+      }
+
+      // Xử lý DM từ owner → lệnh on-demand
+      if (
+        event.type === 'message' &&
+        event.message.type === 'text' &&
+        event.source.type === 'user'
+      ) {
+        const userId = event.source.userId;
+        const text = event.message.text.toLowerCase().trim();
+        const replyToken = event.replyToken;
+
+        console.log(`[DM] User ${userId}: ${text}`);
+
+        if (userId === process.env.OWNER_LINE_USER_ID) {
+          if (text === '/tasks' || text === '/summary' || text === 'tóm tắt' || text === 'tóm tắt hôm nay') {
+            await handleSummaryCommand(replyToken, userId);
+          } else if (text === '/help' || text === 'help') {
+            await lineClient.replyMessage(replyToken, {
+              type: 'text',
+              text: '📖 Các lệnh có thể dùng:\n\n/summary hoặc "tóm tắt" — Xem tóm tắt hôm nay\n/tasks — Xem công việc của bạn\n/help — Hiện menu này',
+            });
+          } else {
+            await lineClient.replyMessage(replyToken, {
+              type: 'text',
+              text: 'Nhắn /help để xem các lệnh nhé!',
+            });
+          }
+        }
+      }
+
+      // Bot được mời vào group
+      if (event.type === 'join' && event.source.type === 'group') {
+        const groupId = event.source.groupId;
+        await lineClient.replyMessage(event.replyToken, {
+          type: 'text',
+          text: `Xin chào! Tôi là trợ lý cá nhân của ${process.env.OWNER_NAME}.\nTôi sẽ theo dõi chat và gửi tóm tắt mỗi tối 6h cho ${process.env.OWNER_NAME} nhé!`,
+        });
+        console.log(`[Join] Bot joined group: ${groupId}`);
+      }
+    } catch (err) {
+      console.error('[Error]', err);
+    }
+  }
+});
+
+// ────────────────────────────────────────
+// LỆNH SUMMARY ON-DEMAND
+// ────────────────────────────────────────
+async function handleSummaryCommand(replyToken: string, userId: string): Promise<void> {
+  await lineClient.replyMessage(replyToken, {
+    type: 'text',
+    text: '⏳ Đang tổng hợp tin nhắn hôm nay, chờ tao một chút...',
+  });
+
+  const groupIds = await getTodayGroupIds();
+
+  if (groupIds.length === 0) {
+    await lineClient.pushMessage(userId, {
+      type: 'text',
+      text: '📭 Hôm nay chưa có tin nhắn nào trong các nhóm.',
+    });
+    return;
+  }
+
+  for (const groupId of groupIds) {
+    const messages = await getTodayMessages(groupId);
+    const summary = await summarizeMessages(messages, process.env.OWNER_NAME!);
+    await sendDailyDigest(userId, summary, groupId);
+  }
+}
+
+// ────────────────────────────────────────
+// CRON JOB: Tự động gửi digest lúc 6 giờ tối
+// ────────────────────────────────────────
+const summaryHour = process.env.SUMMARY_HOUR || '18';
+cron.schedule(`0 ${summaryHour} * * *`, async () => {
+  console.log('[Cron] Running daily summary...');
+
+  const groupIds = await getTodayGroupIds();
+  const ownerUserId = process.env.OWNER_LINE_USER_ID!;
+
+  if (!ownerUserId) {
+    console.error('[Cron] OWNER_LINE_USER_ID not set!');
+    return;
+  }
+
+  if (groupIds.length === 0) {
+    await lineClient.pushMessage(ownerUserId, {
+      type: 'text',
+      text: '📭 Hôm nay không có tin nhắn nào trong các nhóm bạn tham gia.',
+    });
+    return;
+  }
+
+  for (const groupId of groupIds) {
+    const messages = await getTodayMessages(groupId);
+    const summary = await summarizeMessages(messages, process.env.OWNER_NAME!);
+    await sendDailyDigest(ownerUserId, summary, groupId);
+  }
+}, {
+  timezone: 'Asia/Ho_Chi_Minh',
+});
+
+// ────────────────────────────────────────
+// START SERVER
+// ────────────────────────────────────────
+const PORT = process.env.PORT || 3000;
+app.get('/health', (_, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
+
+app.listen(PORT, () => {
+  console.log(`✅ Bot đang chạy tại port ${PORT}`);
+  console.log(`📡 Webhook URL: http://localhost:${PORT}/webhook`);
+  console.log(`⏰ Daily summary lúc ${summaryHour}:00 (Asia/Ho_Chi_Minh)`);
+});
+```
+
+---
+
+## 3.8 Kiểm tra cấu trúc thư mục
+
+Sau khi tạo xong, cấu trúc thư mục phải trông như này:
+
+```
+line-bot/
+├── src/
+│   ├── index.ts        ✅
+│   ├── storage.ts      ✅
+│   ├── summarizer.ts   ✅
+│   └── messenger.ts    ✅
+├── .env                ✅
+├── package.json        ✅
+├── tsconfig.json       ✅
+└── node_modules/       ✅ (tự tạo sau npm install)
+```
+
+---
+
+## Checklist Bước 3
+
+- [ ] File `.env` đã tạo và điền đầy đủ
+- [ ] File `tsconfig.json` đã tạo
+- [ ] File `package.json` đã cập nhật
+- [ ] Thư mục `src/` với 4 file TypeScript đã tạo
+
+<Check>
+Xong Bước 3! Tiếp theo: [Chạy thử bot →](/line-chatbot/step4-test)
+</Check>
