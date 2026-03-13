@@ -51,29 +51,37 @@ description: "Cài Node.js và tải code bot về máy"
 
 ## 2.3 Tải code bot về máy
 
-Mở Terminal/Command Prompt, chạy lần lượt:
+<Tabs>
+  <Tab title="Clone từ GitHub (khuyến nghị)">
+    Code đã có sẵn trong repository này, trong thư mục `bot/`. Chỉ cần clone về:
 
-```bash
-# 1. Chọn thư mục muốn lưu project (ví dụ Desktop)
-cd Desktop
+    ```bash
+    cd Desktop
+    git clone https://github.com/Flora-ngo/docs.git line-bot
+    cd line-bot/bot
+    ```
 
-# 2. Tạo thư mục project
-mkdir line-bot
-cd line-bot
+    Xong! Bạn đã có toàn bộ code, không cần copy-paste từng file.
+  </Tab>
+  <Tab title="Tạo thủ công (copy-paste)">
+    Nếu muốn tự tạo từ đầu:
 
-# 3. Khởi tạo project Node.js
-npm init -y
-```
+    ```bash
+    # 1. Chọn thư mục muốn lưu project (ví dụ Desktop)
+    cd Desktop
 
-Bây giờ tạo cấu trúc thư mục:
+    # 2. Tạo thư mục project
+    mkdir line-bot
+    cd line-bot
 
-```bash
-# Windows
-mkdir src
+    # 3. Khởi tạo project Node.js
+    npm init -y
+    mkdir -p src
+    ```
 
-# Mac/Linux
-mkdir -p src
-```
+    Sau đó copy-paste từng file code ở Bước 3.
+  </Tab>
+</Tabs>
 
 ---
 
